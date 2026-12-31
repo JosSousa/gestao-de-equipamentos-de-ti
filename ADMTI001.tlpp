@@ -1,0 +1,120 @@
+#Include "tlpp-core.th"
+#Include "FWMVCDef.ch"
+
+Namespace gestao.equipamentos.mvc
+Static cTitulo := "Equipamentos de TI"
+                                                                                      
+/*/{Protheus.doc} ADMTI001
+Rotina para administracao dos equipamentos de TI.
+@type function
+@version 1.0.0 
+@author Josue Oliveira
+@since 31/12/2026
+@contato (35) 9 8473-3805
+@email josueoliveira@jsosolutions.com.br
+/*/
+User Function ADMTI001()
+    Local aArea := FWgetArea()
+    Local oBrowse
+    Private aRotina := {}
+
+    aRotina := gestao.equipamentos.mvc.U_MenuDef()
+    oBrowse := FWMBrowse():New()
+    oBrowse:SetAlias("ZT1")
+    oBrowse:SetDescription(cTitulo)
+    oBrowse:DisableDetails()
+    oBrowse:Activate()
+    
+    FwRestArea(aArea)
+Return
+
+/*/{Protheus.doc} MenuDef
+MenuDef
+@type function
+@version  1.0.0
+@author Josue Oliveira
+@since 31/12/2026
+@contato (35) 9 8473-3805
+@email josueoliveira@jsosolutions.com.br
+/*/
+User Function MenuDef()
+    Local aRotina := {}
+ 
+    //Adicionando opcoes do menu    
+    ADD OPTION aRotina TITLE "Visualizar"   ACTION "ViewDef.gestao.equipamentos.mvc.ADMTI001" OPERATION 1 ACCESS 0
+    ADD OPTION aRotina TITLE "Incluir"      ACTION "ViewDef.gestao.equipamentos.mvc.ADMTI001" OPERATION 3 ACCESS 0
+    ADD OPTION aRotina TITLE "Alterar"      ACTION "ViewDef.gestao.equipamentos.mvc.ADMTI001" OPERATION 4 ACCESS 0
+    ADD OPTION aRotina TITLE "Excluir"      ACTION "ViewDef.gestao.equipamentos.mvc.ADMTI001" OPERATION 5 ACCESS 0
+    //ADD OPTION aRotina TITLE "Copiar"       ACTION    "ViewDef.gestao.equipamentos.mvc.ADMTI001" OPERATION 9 ACCESS 0
+ 
+Return aRotina
+
+/*/{Protheus.doc} ModelDef
+ModelDef
+@type function
+@version  1.0.0
+@author Josue Oliveira
+@since 31/12/2026
+@contato (35) 9 8473-3805
+@email josueoliveira@jsosolutions.com.br
+s/*/
+User Function ModelDef()
+    Local oStructZT1 := FWFormStruct(1, "ZT1")
+    Local oStructZT2 := FwFormStruct(1,"ZT2")
+    Local oModel
+ 
+    //Cria o modelo de dados para cadastro
+    oModel := MPFormModel():New("ADMTI", /*bPre*/, /*bPos*/, /*bCommit*/, /*bCancel*/)
+    oModel:AddFields("ZT1MASTER", /*cOwner*/, oStructZT1)
+    oModel:GetModel("ZT1MASTER"):SetDescription( "Dados de - " + cTitulo)
+    oModel:AddGrid("ZT2DETAIL","ZT1MASTER",oStructZT2,,/*{|oStZU2| Teste(oStZU2)}*/,,,)
+    oModel:SetRelation("ZT2DETAIL",{{"ZT2_FILIAL","xFilial('ZT1')"},{"ZT2_CODEQU","ZT1_CODEQU"}},ZT2->(IndexKey(1)))
+
+    //D/fine a chave primaria.
+    oModel:SetPrimaryKey({"ZT2_FILIAL","ZT2_CODEQU"})
+
+    //Combina os campos que nao podem se repetir, ficarem iguais.
+    oModel:GetModel("ZT2DETAIL"):SetUniqueLine({"ZT2_CODEQU","ZT2_SEQUEN"})
+    oModel:SetDescription("Equipamentos de TI")
+    oModel:GetModel("ZT1MASTER"):SetDescription("Equipamentos de TI")
+    oModel:GetModel("ZT2DETAIL"):SetDescription("Itens do contrato")
+Return oModel
+
+
+/*/{Protheus.doc} ViewDef
+ViewDef
+@type function
+@version  1.0.0
+@author Josue Oliveira
+@since 31/12/2026
+@contato (35) 9 8473-3805
+@email josueoliveira@jsosolutions.com.br
+/*/
+User Function ViewDef()
+    Local oModel := FWLoadModel("painel.rental.mvc.PAINELRENTALJM")
+    Local oStructZT1 := FWFormStruct(2,"ZT1")
+    Local oStructZT2 := FwFormStruct(2,"ZT2")
+    Local oView
+ 
+    
+    //Cria a visualizacao do cadastro
+    oView := FWFormView():New()
+    oView:SetModel(oModel)
+    oView:AddField("VIEW_ZT1", oStructZT1, "ZT1MASTER")
+    oView:AddGrid("VIEW_ZT2",oStructZT2,"ZT2DETAIL")
+    oStructZT2:RemoveField("ZT2_CODCON")
+    oView:AddIncrementField("ZT2DETAIL","ZT2_SEQUEN")
+
+    //Define o tamanho dos BOX horizontais para CABECALHO E GRID.
+    oView:CreateHorizontalBox("CABEC",30)
+    oView:CreateHorizontalBox("GRID",70)
+
+    //Relaciona as views criadas aos BOX criados.
+    oView:SetOwnerView("VIEW_ZT1","CABEC")
+    oView:SetOwnerView("VIEW_ZT2","GRID")
+
+
+    oView:EnableTitleView("VIEW_ZT1","Equipamentos de TI")
+    oView:EnableTitleView("VIEW_ZT2","Histórico dos Equipamentos")
+ 
+Return oView
